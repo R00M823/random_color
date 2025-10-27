@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Color Palette Generator</title>
+  <style>
+    :root {
+      --bg: #fafafa;
+      --text: #594e67;
+      --accent: #d5b9ca;
+    }
+    
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+    
+    body {
+      font-family: "Inter", "Hiragino Sans", "Helvetica Neue", sans-serif;
+      background: transparent;
+      color: var(--text);
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+      padding: 0.5rem;
+    }
+    
+    .container {
+      width: 100%;
+      max-width: 280px;
+      padding: 0.8rem;
+      background: var(--bg);
+    }
+    
+    .color-box {
+      height: 80px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      margin-bottom: 0.5rem;
+    }
+    
+    .color-box:hover {
+      transform: translateY(-1px);
+      box-shadow: 0 2px 8px rgba(89, 78, 103, 0.2);
+    }
+    
+    .color-box:active {
+      transform: translateY(0);
+    }
+    
+    .color-label {
+      font-family: 'Courier New', monospace;
+      font-size: 13px;
+      letter-spacing: 0.05em;
+      padding: 0.4rem 0.8rem;
+      border-radius: 6px;
+      background-color: var(--bg);
+      color: var(--text);
+      font-weight: 500;
+    }
+    
+    .button-group {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.45rem;
+      margin-top: 0.5rem;
+      margin-bottom: 0.6rem;
+    }
+    
+    button {
+      padding: 0.7rem 0;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.95rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: all 0.15s ease;
+      background: var(--bg);
+      color: var(--text);
+    }
+    
+    button:hover:not(:disabled) {
+      background: #f0f0f0;
+      transform: translateY(-1px);
+    }
+    
+    button:active:not(:disabled) {
+      transform: translateY(0);
+      background: #e8e8e8;
+    }
+    
+    button:disabled {
+      opacity: 0.4;
+      cursor: not-allowed;
+    }
+    
+    .btn-back {
+      background: var(--accent);
+    }
+    
+    .btn-back:hover:not(:disabled) {
+      background: #dfc7da;
+    }
+    
+    .btn-change {
+      background: var(--text);
+      color: var(--bg);
+    }
+    
+    .btn-change:hover {
+      background: #6b5d7a;
+    }
+    
+    .hint {
+      text-align: center;
+      font-size: 11px;
+      color: var(--accent);
+      font-weight: 400;
+    }
+    
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: var(--text);
+      color: var(--bg);
+      padding: 0.6rem 1.2rem;
+      border-radius: 8px;
+      font-size: 13px;
+      opacity: 0;
+      transition: opacity 0.3s;
+      pointer-events: none;
+      font-weight: 500;
+    }
+    
+    .toast.show {
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="container" id="widget">
+    <div class="color-box" id="color1" onclick="copyColor('color1')">
+      <span class="color-label" id="label1">#000000</span>
+    </div>
+    <div class="color-box" id="color2" onclick="copyColor('color2')">
+      <span class="color-label" id="label2">#000000</span>
+    </div>
+    
+    <div class="button-group">
+      <button class="btn-back" onclick="goBack()" id="backBtn">Back</button>
+      <button class="btn-change" onclick="generateNewColors()">Change</button>
+    </div>
+    
+    <p class="hint">Click color to copy</p>
+  </div>
+  
+  <div class="toast" id="toast">Copied!</div>
+
+  <script>
+    let history = [];
+    let currentIndex = 0;
+
+    function hslToHex(h, s, l) {
+      l /= 100;
+      const a = s * Math.min(l, 1 - l) / 100;
+      const f = n => {
+        const k = (n + h / 30) % 12;
+        const color = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
+        return Math.round(255 * color).toString(16).padStart(2, '0');
+      };
+      return `#${f(0)}${f(8)}${f(4)}`;
+    }
+
+    function generateColors() {
+      const hue = Math.floor(Math.random() * 360);
+      const sat1 = 30 + Math.floor(Math.random() * 50);
+      const light1 = 20 + Math.floor(Math.random() * 30);
+      const sat2 = 10 + Math.floor(Math.random() * 40);
+      const light2 = 70 + Math.floor(Math.random() * 25);
+      
+      return {
+        color1: hslToHex(hue, sat1, light1),
+        color2: hslToHex(hue, sat2, light2)
+      };
+    }
+
+    function updateDisplay() {
+      const colors = history[currentIndex];
+      const color1El = document.getElementById('color1');
+      const color2El = document.getElementById('color2');
+      const label1El = document.getElementById('label1');
+      const label2El = document.getElementById('label2');
+      const backBtn = document.getElementById('backBtn');
+
+      color1El.style.backgroundColor = colors.color1;
+      color2El.style.backgroundColor = colors.color2;
+      label1El.textContent = colors.color1;
+      label2El.textContent = colors.color2;
+      
+      backBtn.disabled = currentIndex === 0;
+      adjustHeight();
+    }
+
+    function generateNewColors() {
+      const newColors = generateColors();
+      history = history.slice(0, currentIndex + 1);
+      history.push(newColors);
+      currentIndex = history.length - 1;
+      updateDisplay();
+    }
+
+    function goBack() {
+      if (currentIndex > 0) {
+        currentIndex--;
+        updateDisplay();
+      }
+    }
+
+    function copyColor(id) {
+      const labelId = id === 'color1' ? 'label1' : 'label2';
+      const text = document.getElementById(labelId).textContent;
+      
+      navigator.clipboard.writeText(text).then(() => {
+        showToast();
+      });
+    }
+
+    function showToast() {
+      const toast = document.getElementById('toast');
+      toast.classList.add('show');
+      setTimeout(() => {
+        toast.classList.remove('show');
+      }, 2000);
+    }
+
+    function adjustHeight() {
+      const widget = document.getElementById('widget');
+      const height = widget.scrollHeight + 20;
+      if (window.parent && window.parent.postMessage) {
+        window.parent.postMessage({ type: 'resize', height: height }, '*');
+      }
+    }
+
+    window.addEventListener('load', () => {
+      history.push(generateColors());
+      updateDisplay();
+    });
+    
+    window.addEventListener('resize', adjustHeight);
+  </script>
+</body>
+</html>
